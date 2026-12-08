@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기체 실험실 게임</title>
+<meta name="claude:search" content="초등 4학년 과학 '여러 가지 기체' 단원의 실험을 화면에서 직접 해 보는 교실용 게임입니다. 풍선을 추운 곳과 따뜻한 곳으로 옮기기, 데운 플라스틱병을 풍선에 붙이기, 막대풍선으로 바둑알 날리기, 공기를 넣은 풍선 무게 맞히기의 네 가지 실험을 별점과 입자 돋보기로 체험합니다. 노란 실험대 모양의 화면에 큰 버튼이 있어 교실 TV로 함께 하기 좋습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신나는 교실 실험 쇼, 아이들 눈높이
+   IDEA: 노란 교과서 실험대 위에 놓인 하나의 실험 장치
+   PICTURE: 캔버스 속 실제처럼 움직이는 풍선·병·저울
+   COLOUR and TYPE: 교과서 노랑 + 짙은 청록 잉크 + 풍선 빨강, Jua 제목
+   LAYOUT: 위 탭, 가운데 큰 실험 화면, 아래 큰 버튼 줄 */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a2410);--ink:light-dark(#123c45,#fdf3cf);--card:light-dark(#fffaf0,#1d1a10);--teal:#13707f;--red:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(2vw,10px)}
+.top h1{font:400 clamp(24px,3vw,36px)/1.05 Jua,sans-serif;margin:0;flex:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.tabs button{font-family:Jua,sans-serif;font-size:17px;border:3px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs .st{color:#f5a300;margin-left:4px}
+.tools{display:flex;gap:6px;flex:none}
+.tools button{border:3px solid var(--ink);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:4px 12px;font-family:Jua,sans-serif;font-size:16px}
+.tools button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.stage{position:relative;margin:0 auto;width:min(100% - 2*max(2vw,10px),calc((100vh - 190px)*16/9));min-width:300px;aspect-ratio:16/9;border:6px solid var(--ink);border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tip{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fffdf5;color:#123c45;border:3px solid #123c45;border-radius:16px;padding:6px 16px;font:400 clamp(14px,1.8vw,22px)/1.3 Jua,sans-serif;max-width:86%;text-align:center;pointer-events:none}
+.ctrl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:12px max(2vw,10px) 18px}
+.ctrl button{font:400 clamp(16px,1.8vw,22px)/1.1 Jua,sans-serif;border:none;border-radius:16px;padding:12px 20px;min-height:52px;background:var(--teal);color:#fff;box-shadow:0 5px 0 #0b4650}
+.ctrl button:active{transform:translateY(3px);box-shadow:0 2px 0 #0b4650}
+.ctrl button.hot{background:var(--red);box-shadow:0 5px 0 #a02a17}
+.ctrl button.soft{background:var(--card);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.ctrl button[aria-pressed=true]{outline:4px solid #f5a300}
+.ctrl button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:4px solid #f5a300;outline-offset:2px}
+.modal{position:absolute;inset:0;background:rgba(18,60,69,.55);display:none;align-items:center;justify-content:center;padding:4%}
+.modal.on{display:flex}
+.box{background:#fffdf5;color:#123c45;border:5px solid #123c45;border-radius:24px;padding:clamp(14px,2.5vw,30px);max-width:760px;width:100%;max-height:100%;overflow:auto;text-align:center}
+.box h2{font:400 clamp(22px,3vw,38px)/1.1 Jua,sans-serif;margin:0 0 10px}
+.box p{font-size:clamp(14px,1.7vw,19px);margin:6px 0}
+.box .ch{display:grid;gap:8px;margin:14px 0}
+.box .ch button{font:400 clamp(15px,1.9vw,22px)/1.2 Jua,sans-serif;border:3px solid #123c45;background:#fff;border-radius:14px;padding:10px;color:#123c45;min-height:48px}
+.box .ch button.ok{background:#bdf0c6}.box .ch button.no{background:#ffc9bf}
+.box .go{font:400 20px Jua,sans-serif;background:#e8452c;color:#fff;border:0;border-radius:14px;padding:10px 26px;min-height:48px;margin-top:8px}
+.big{font:400 clamp(36px,6vw,64px)/1 Jua,sans-serif;color:#f5a300;letter-spacing:4px}
+.note{font-size:13px;text-align:center;opacity:.75;padding:0 10px 14px}
+</style>
+<header class="top">
+  <h1>기체 실험실</h1>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="tools">
+    <button id="mag" aria-pressed="false">🔍 입자 돋보기</button>
+    <button id="snd" aria-pressed="true">🔊 소리</button>
+  </div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div class="tip" id="tip">불러오는 중…</div>
+    <div class="modal" id="modal"><div class="box" id="box"></div></div>
+  </div>
+  <div class="ctrl" id="ctrl"></div>
+  <p class="note">4학년 2학기 과학 3. 여러 가지 기체 · 실험 장면은 이해를 돕도록 변화를 크게 보여 줍니다.</p>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),C=cv.getContext('2d'),W=1280,H=720;
+const tipEl=document.getElementById('tip'),ctrlEl=document.getElementById('ctrl'),modal=document.getElementById('modal'),box=document.getElementById('box');
+let mag=false,snd=true,t=0;
+const stars=[0,0,0,0];
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- sound ---------- */
+let AC=null;
+function au(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,slide){const a=snd&&au();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(v||.2,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}
+function noise(d,v,f){const a=snd&&au();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=f||800;g.gain.value=v||.3;s.connect(fl).connect(g).connect(a.destination);s.start()}
+const SFX={puff:()=>noise(.28,.5,500),pop:()=>{noise(.35,1,1800);tone(120,.2,'square',.15,60)},ding:()=>{tone(880,.12,'triangle',.25);setTimeout(()=>tone(1320,.3,'triangle',.25),110)},fail:()=>tone(320,.35,'square',.08,140),thock:()=>{tone(200,.14,'sine',.5,70);noise(.06,.4,1200)},click:()=>tone(600,.05,'square',.06),whoosh:()=>noise(.4,.35,1400),land:()=>tone(150,.1,'sine',.4,90),fan:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.22),i*120))}};
+/* ---------- drawing helpers ---------- */
+function txt(s,x,y,sz,col,al,font){C.font=(font||'400 ')+sz+'px Jua, sans-serif';C.fillStyle=col||'#123c45';C.textAlign=al||'center';C.textBaseline='middle';C.fillText(s,x,y)}
+function otxt(s,x,y,sz,col,al){C.font='400 '+sz+'px Jua, sans-serif';C.textAlign=al||'center';C.textBaseline='middle';C.lineWidth=sz/5;C.strokeStyle='#fff';C.lineJoin='round';C.strokeText(s,x,y);C.fillStyle=col||'#123c45';C.fillText(s,x,y)}
+function rr(x,y,w,h,r,fill,stroke,lw){C.beginPath();C.roundRect(x,y,w,h,r);if(fill){C.fillStyle=fill;C.fill()}if(stroke){C.strokeStyle=stroke;C.lineWidth=lw||3;C.stroke()}}
+function ell(x,y,rx,ry,fill){C.beginPath();C.ellipse(x,y,Math.max(rx,.1),Math.max(ry,.1),0,0,7);C.fillStyle=fill;C.fill()}
+const PAL={red:['#ff9a85','#e8452c','#9e2414'],pink:['#ffd0dc','#ff8fae','#c4506f'],green:['#c8f5a0','#6cc93a','#3a7d17'],yellow:['#fff3b0','#ffcc33','#c48a00'],blue:['#bfe6ff','#4aa8e8','#1e5f94']};
+function balloon(x,y,rx,ry,p,wr){
+  C.save();
+  const g=C.createRadialGradient(x-rx*.35,y-ry*.4,rx*.08,x,y,Math.max(rx,ry)*1.05);
+  g.addColorStop(0,p[0]);g.addColorStop(.4,p[1]);g.addColorStop(1,p[2]);
+  ell(x,y,rx,ry,g);
+  C.beginPath();C.moveTo(x-7,y+ry+9);C.lineTo(x,y+ry-3);C.lineTo(x+7,y+ry+9);C.closePath();C.fillStyle=p[2];C.fill();
+  ell(x-rx*.38,y-ry*.42,rx*.16,ry*.24,'rgba(255,255,255,.55)');
+  if(wr>0){C.strokeStyle='rgba(0,0,0,'+(.25*wr)+')';C.lineWidth=2.5;for(let i=0;i<6;i++){const a=i*1.05+.3;C.beginPath();C.arc(x+Math.cos(a)*rx*.55,y+Math.sin(a)*ry*.55,rx*.25,a,a+1.4);C.stroke()}}
+  C.restore();
+}
+function thermo(x,y,T,lo,hi,label){
+  rr(x-16,y-110,32,140,16,'#fff','#123c45',4);
+  const f=cl((T-lo)/(hi-lo),0,1),c=T>30?'#e8452c':T>10?'#f5a300':'#4aa8e8';
+  rr(x-6,y+10-f*110,12,f*110+10,6,c);ell(x,y+38,22,22,c);C.lineWidth=4;C.strokeStyle='#123c45';C.beginPath();C.arc(x,y+38,22,0,7);C.stroke();
+  otxt(Math.round(T)+'℃',x,y-132,30,c);if(label)txt(label,x,y+78,18);
+}
+/* ---------- gas particles ---------- */
+class Gas{constructor(n){this.p=[];for(let i=0;i<n;i++){const a=rnd(0,7),r=Math.sqrt(Math.random())*.8;this.p.push({x:Math.cos(a)*r,y:Math.sin(a)*r,vx:rnd(-1,1),vy:rnd(-1,1)})}}
+  step(dt,sp,shape){for(const q of this.p){const m=Math.hypot(q.vx,q.vy)||1;q.x+=q.vx/m*sp*dt;q.y+=q.vy/m*sp*dt;
+    if(shape==='c'){const d=Math.hypot(q.x,q.y);if(d>.92){const nx=q.x/d,ny=q.y/d,dot=q.vx*nx+q.vy*ny;q.vx-=2*dot*nx;q.vy-=2*dot*ny;q.x=nx*.91;q.y=ny*.91}}
+    else{if(Math.abs(q.x)>.92){q.vx*=-1;q.x=Math.sign(q.x)*.91}if(Math.abs(q.y)>.92){q.vy*=-1;q.y=Math.sign(q.y)*.91}}}}
+  draw(fx,col,rad){C.fillStyle=col||'#13707f';for(const q of this.p){const [a,b]=fx(q.x,q.y);C.beginPath();C.arc(a,b,rad||6,0,7);C.fill()}}}
+let pops=[];
+function pop(s,x,y,col){pops.push({s,x,y,col:col||'#e8452c',life:1.6})}
+function drawPops(dt){for(const p of pops){p.life-=dt;p.y-=40*dt;C.globalAlpha=cl(p.life,0,1);otxt(p.s,p.x,p.y,40,p.col)}C.globalAlpha=1;pops=pops.filter(p=>p.life>0)}
+/* ---------- UI helpers ---------- */
+function tip(s){tipEl.textContent=s}
+function showModal(html,bind){box.innerHTML=html;modal.classList.add('on');bind&&bind(box);const b=box.querySelector('button');b&&b.focus()}
+function hideModal(){modal.classList.remove('on')}
+function quiz(q,ch,ok,exp,done){let tries=0;
+  showModal('<h2>'+q+'</h2><div class="ch">'+ch.map((c,i)=>'<button data-i="'+i+'">'+c+'</button>').join('')+'</div><p id="qx"></p>',b=>{
+    b.querySelectorAll('.ch button').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.i;tries++;
+      if(i===ok){btn.classList.add('ok');SFX.ding();b.querySelector('#qx').innerHTML='<b>정답!</b> '+exp+'<br><button class="go" id="qn">좋아요</button>';b.querySelector('#qn').onclick=()=>{hideModal();done(tries)};b.querySelector('#qn').focus()}
+      else{btn.classList.add('no');btn.disabled=true;SFX.fail();b.querySelector('#qx').textContent='다시 생각해 볼까요?'}})})}
+function finish(i,n,title,exp){stars[i]=Math.max(stars[i],n);tabs();SFX.fan();
+  showModal('<div class="big">'+'★'.repeat(n)+'<span style="color:#ddd">'+'★'.repeat(3-n)+'</span></div><h2>'+title+'</h2><p>'+exp+'</p><button class="go" id="again">다시 하기</button> <button class="go" id="next" style="background:#13707f">'+(i<3?'다음 실험 ▶':'전체 결과 보기')+'</button>',b=>{
+    b.querySelector('#again').onclick=()=>{hideModal();go(i)};b.querySelector('#next').onclick=()=>{hideModal();i<3?go(i+1):result()}})}
+function result(){const s=stars.reduce((a,b)=>a+b,0);
+  showModal('<h2>오늘의 기체 실험 결과</h2><div class="big">★ '+s+' / 12</div>'+['풍선의 변화','병 붙이기','바둑알 날리기','공기 무게 맞히기'].map((n,i)=>'<p>'+n+' : <b style="color:#f5a300">'+('★'.repeat(stars[i])||'아직 안 했어요')+'</b></p>').join('')+'<p><b>기억해요!</b> 기체는 온도가 높아지면 부피가 커지고, 낮아지면 작아져요. 공기는 공간을 차지하고 무게도 있어요.</p><button class="go" id="cls">닫기</button>',b=>b.querySelector('#cls').onclick=hideModal)}
+/* ---------- STAGE 0 : 풍선의 변화 ---------- */
+const S0={name:'풍선의 변화',
+  init(){this.bx=380;this.T=24;this.drag=false;this.cold=0;this.wentCold=false;this.back=false;this.gas=new Gas(30);this.asked=false;
+    tip('풍선 아래 추를 끌어서 눈 오는 밖으로 옮겨 보세요!')},
+  ctrls:[['🏠 집 안으로',s=>s.bx=360],['❄️ 밖으로',s=>s.bx=940],['❓ 왜 그럴까?',s=>s.ask(),'hot']],
+  ask(){this.asked=true;quiz('추운 곳에서 풍선이 작아진 까닭은 무엇일까요?',['풍선 속 공기가 밖으로 새어 나가서','온도가 낮아져 풍선 속 공기의 부피가 줄어들어서','차가운 눈이 풍선을 꾹 눌러서'],1,'온도가 낮아지면 기체의 부피가 작아져요. 따뜻한 곳으로 옮기면 다시 커지지요. 공기가 빠져나간 게 아니에요!',tr=>finish(0,(this.wentCold&&this.back?1:0)+(tr===1?2:1),'풍선의 변화 탐구 완료!','기체는 온도가 낮아지면 부피가 작아지고, 온도가 높아지면 부피가 커져요.'))},
+  env(){return this.bx<640?24:-8},
+  update(dt){const e=this.env();this.T+=(e-this.T)*dt*.55;
+    if(this.T<0){this.cold+=dt;if(!this.wentCold&&this.cold>1){this.wentCold=true;tip('풍선이 쭈글쭈글해졌어요! 다시 따뜻한 집 안으로 옮겨 볼까요?')}}
+    if(this.wentCold&&!this.back&&this.T>20){this.back=true;tip('다시 팽팽해졌어요! [왜 그럴까?] 버튼을 눌러 보세요.')}
+    this.gas.step(dt,.35*Math.sqrt((this.T+273)/297)**6,'c')},
+  r(){return 118*Math.cbrt(1+3*((this.T+273)/297-1))},
+  draw(){
+    C.fillStyle='#ffe2b5';C.fillRect(0,0,640,H);C.fillStyle='#f3c98d';C.fillRect(0,560,640,160);
+    rr(70,150,190,170,10,'#c5e9ff','#8a5a2b',10);C.fillStyle='#8a5a2b';C.fillRect(160,150,10,170);C.fillRect(70,232,190,8);
+    rr(60,470,170,90,12,'#e8452c');for(let i=0;i<6;i++)rr(76+i*25,482,14,66,6,'#ffb199');
+    for(let i=0;i<3;i++){C.strokeStyle='rgba(232,69,44,.35)';C.lineWidth=4;C.beginPath();const xx=100+i*45;C.moveTo(xx,460);C.bezierCurveTo(xx-15,440+Math.sin(t*3+i)*6,xx+15,420,xx,400);C.stroke()}
+    txt('따뜻한 집 안',150,620,30,'#8a3d10');
+    const sky=C.createLinearGradient(0,0,0,560);sky.addColorStop(0,'#7ec8f5');sky.addColorStop(1,'#dff3ff');C.fillStyle=sky;C.fillRect(640,0,640,H);
+    C.fillStyle='#fff';C.fillRect(640,560,640,160);ell(960,560,340,26,'#fff');
+    ell(1150,500,70,62,'#fff');ell(1150,410,48,44,'#fff');C.strokeStyle='#cfe3ef';C.lineWidth=3;C.beginPath();C.arc(1150,500,70,0,7);C.stroke();C.beginPath();C.arc(1150,410,48,0,7);C.stroke();
+    ell(1135,400,5,6,'#123c45');ell(1165,400,5,6,'#123c45');C.beginPath();C.moveTo(1150,412);C.lineTo(1180,420);C.lineTo(1150,422);C.fillStyle='#ff8a00';C.fill();
+    for(let i=0;i<40;i++){const sx=(640+((i*97+t*20*(1+i%3))%640)),sy=((i*53+t*60*(1+i%2))%560);ell(sx,sy,3,3,'rgba(255,255,255,.9)')}
+    txt('추운 밖',960,620,30,'#1e5f94');
+    C.fillStyle='#8a5a2b';C.fillRect(630,0,20,H);
+    const r=this.r(),by=300,wr=cl((18-this.T)/26,0,1);
+    C.strokeStyle='#555';C.lineWidth=2;C.beginPath();C.moveTo(this.bx,by+r*1.08+8);C.quadraticCurveTo(this.bx+20,by+r+90,this.bx,560);C.stroke();
+    rr(this.bx-28,555,56,40,8,'#5b6470','#2b3138',3);txt('끌기',this.bx,575,16,'#fff');
+    balloon(this.bx,by,r,r*1.08,PAL.red,wr);
+    if(mag){C.save();C.beginPath();C.ellipse(this.bx,by,r*.95,r*1.02,0,0,7);C.fillStyle='rgba(255,255,255,.55)';C.fill();C.clip();this.gas.draw((x,y)=>[this.bx+x*r*.95,by+y*r],'#123c45',7);C.restore();
+      otxt(this.T<10?'입자가 느려지고 가까이 모여요':'입자가 활발하게 움직여요',this.bx,by-r-40,24,'#123c45')}
+    thermo(this.bx<640?560:720,300,this.T,-15,35,'풍선 속 온도');
+    otxt('풍선 크기: '+Math.round((r/118)**3*100)+'%',this.bx,by+r+50,26,'#123c45')},
+  down(x,y){if(Math.hypot(x-this.bx,y-575)<60||Math.hypot(x-this.bx,y-300)<this.r()){this.drag=true;this.ox=x-this.bx}},
+  move(x){if(this.drag)this.bx=cl(x-this.ox,90,1190)},up(){this.drag=false}};
+/* ---------- STAGE 1 : 풍선에 병 붙이기 ---------- */
+const BX=470,BY=320,RMAX=165,SPOTS=[-2.25,-.89,2.2,.94],BS=.8;
+const ANIMALS={'🐷 돼지':PAL.pink,'🐸 개구리':PAL.green,'🐻 곰':PAL.yellow};
+const S1={name:'병 붙이기',
+  init(){this.pumps=0;this.need=8;this.glove=false;this.animal='🐷 돼지';this.fails=0;this.pumpA=0;this.done=false;this.held=null;
+    this.b=[0,1,2,3].map(i=>({i,st:'shelf',x:1095+i*52,y:208,rot:0,T:20,tA:0,tm:0,spot:-1,vy:0,vr:0,drip:0,gas:new Gas(10)}));
+    tip('① [공기 넣기]를 눌러 고무풍선을 부풀려요 (펌프 '+this.need+'번)')},
+  ctrls:[['💨 공기 넣기',s=>s.pump()],['🧤 면장갑 끼기',s=>{s.glove=!s.glove;SFX.click();s.gtip()},'soft','glove'],['🐷 돼지',s=>s.pick('🐷 돼지'),'soft'],['🐸 개구리',s=>s.pick('🐸 개구리'),'soft'],['🐻 곰',s=>s.pick('🐻 곰'),'soft']],
+  pick(a){this.animal=a;SFX.click()},
+  pump(){if(this.pumps>=this.need){pop('이미 빵빵해요!',BX,120);return}this.pumps++;this.pumpA=1;SFX.puff();
+    if(this.pumps===this.need){SFX.ding();pop('입구를 묶었어요!',BX,110,'#13707f');setTimeout(()=>this.gtip(),600)}else tip('① 펌프질 '+this.pumps+' / '+this.need)},
+  gtip(){if(this.pumps<this.need)return;const s=this.b.filter(b=>b.st==='stuck').length;
+    if(!this.glove)tip('② 뜨거운 물을 다루기 전에 [면장갑 끼기]!');
+    else if(s===0&&!this.b.some(b=>b.st!=='shelf'))tip('③ 선반의 병을 눌러 따뜻한 물에 담가요. 병이 충분히 데워지면 집게로 꺼내요!');},
+  R(){return 40+(RMAX-40)*this.pumps/this.need},
+  spotPos(k){const a=SPOTS[k],r=RMAX*1.0;return[BX+Math.cos(a)*r,BY+Math.sin(a)*r*1.05]},
+  update(dt){this.pumpA=Math.max(0,this.pumpA-dt*3);
+    for(const b of this.b){
+      if(b.st==='water'){b.T+=(62-b.T)*dt*.33}
+      else if(b.st==='att'||b.st==='stuck'){b.T+=(20-b.T)*dt*.38;b.tm+=dt;
+        if(b.st==='att'){if(b.tA<38&&b.tm>1.7){b.st='fall';b.vy=-120;b.vr=rnd(-4,4);this.fails++;SFX.fail();pop('툭! 떨어졌어요',b.x,b.y-60,'#1e5f94');tip('병이 덜 데워졌어요. 따뜻한 물에 더 오래 담가 보세요! (붙일 때 40℃ 이상)')}
+          else if(b.tA>=38&&this.bulge(b)>.5){b.st='stuck';SFX.thock();pop('딱 붙었다!',b.x,b.y-70);this.check()}}}
+      else if(b.st==='fall'){b.vy+=1300*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;if(b.y>820){b.st='shelf';b.rot=0;b.x=1095+b.i*52;b.y=208;b.spot=-1}}
+      else{b.T+=(20-b.T)*dt*.14}
+      if(b.drip>0)b.drip-=dt;
+      b.gas.step(dt,.45+Math.max(0,b.T-20)*.035,'r')}},
+  bulge(b){return cl((b.tA-b.T)/Math.max(b.tA-20,1)*1.3,0,1)},
+  check(){if(this.b.every(b=>b.st==='stuck')&&!this.done){this.done=true;setTimeout(()=>quiz('병이 풍선에 붙은 까닭은 무엇일까요?',['병 속 공기가 식으면서 부피가 줄어들어 풍선을 끌어당겨서','병에 묻은 물이 풀처럼 끈적해서','풍선이 차가워져서 단단해져서'],0,'따뜻해진 병 속 공기가 식으면 부피가 줄어들어요. 줄어든 만큼 풍선 고무가 병 안으로 빨려 들어가서 병이 딱 붙어요.',tr=>finish(1,this.fails<=1&&tr===1?3:this.fails<=3?2:1,this.animal.slice(3)+' 풍선 완성!','따뜻한 병 속 공기가 식으면서 부피가 작아져 풍선이 병 안으로 들어갔어요. 기체의 부피는 온도에 따라 달라져요!')),900)}
+    else tip('잘했어요! 남은 병도 붙여서 '+this.animal.slice(3)+'를 완성해요')},
+  bottle(b,ghost){C.save();C.translate(b.x,b.y);C.rotate(b.rot);C.scale(BS,BS);if(ghost)C.globalAlpha=.35;
+    C.beginPath();C.moveTo(-13,0);C.lineTo(-13,18);C.quadraticCurveTo(-28,24,-28,40);C.lineTo(-28,108);C.quadraticCurveTo(-28,120,-16,120);C.lineTo(16,120);C.quadraticCurveTo(28,120,28,108);C.lineTo(28,40);C.quadraticCurveTo(28,24,13,18);C.lineTo(13,0);C.closePath();
+    const h=cl((b.T-20)/40,0,1);C.fillStyle='rgba('+Math.round(200+55*h)+','+Math.round(236-90*h)+','+Math.round(255-130*h)+',.6)';C.fill();C.strokeStyle='#4b7d8c';C.lineWidth=3;C.stroke();
+    rr(-15,-4,30,8,3,'#4b7d8c');C.fillStyle='rgba(255,255,255,.6)';C.fillRect(-20,44,6,56);
+    const bg=(b.st==='att'||b.st==='stuck')?this.bulge(b):0;
+    if(bg>0){const p=ANIMALS[this.animal];C.beginPath();C.ellipse(0,0,13,6+bg*26,0,0,Math.PI);C.fillStyle=p[1];C.fill();}
+    if(mag){const top=40+bg*22;C.save();C.beginPath();C.rect(-24,top,48,118-top);C.clip();b.gas.draw((x,y)=>[x*22,top+(y+1)/2*(116-top)],'#123c45',5);C.restore()}
+    C.restore();
+    if(b.st!=='fall'&&b.st!=='stuck'||mag){const c=b.T>38?'#e8452c':b.T>28?'#f5a300':'#1e5f94';const lx=b.st==='water'?b.x:b.x,ly=b.st==='water'?b.y-26:b.y-30;rr(lx-30,ly-15,60,28,10,'#fff',c,3);txt(Math.round(b.T)+'℃',lx,ly,20,c)}},
+  draw(){
+    C.fillStyle='#e9f6f7';C.fillRect(0,0,W,H);C.fillStyle='#d9a066';C.fillRect(0,610,W,110);C.fillStyle='#c28a52';C.fillRect(0,610,W,10);
+    C.fillStyle='#8a5a2b';C.fillRect(1070,300,200,14);txt('작은 플라스틱병',1170,335,20,'#8a5a2b');
+    const R=this.R(),p=ANIMALS[this.animal];
+    // pump
+    const pa=this.pumpA;rr(120,470,56,140,12,'#4aa8e8','#1e5f94',4);rr(144,420+pa*40,8,60,3,'#555');rr(110,410+pa*40,76,16,8,'#123c45');
+    if(this.pumps<this.need){C.strokeStyle='#123c45';C.lineWidth=6;C.beginPath();C.moveTo(176,560);C.bezierCurveTo(260,600,BX-40,BY+R+80,BX,BY+R+10);C.stroke()}
+    txt('공기 주입기',148,640,20,'#5b3a1a');
+    // balloon
+    C.save();C.fillStyle='rgba(0,0,0,.12)';ell(BX,612,R*.7,12,'rgba(0,0,0,.15)');C.restore();
+    balloon(BX,BY+(RMAX-R)*.9,R,R*1.05,p,0);
+    if(this.pumps>=this.need){const y=BY;C.fillStyle='#123c45';
+      ell(BX-50,y-25,10,14,'#123c45');ell(BX+50,y-25,10,14,'#123c45');
+      if(this.animal==='🐷 돼지'){ell(BX,y+25,42,30,'#ff6f94');ell(BX-14,y+25,7,11,'#8c2a46');ell(BX+14,y+25,7,11,'#8c2a46')}
+      else if(this.animal==='🐸 개구리'){C.strokeStyle='#123c45';C.lineWidth=6;C.beginPath();C.arc(BX,y+15,50,.3,Math.PI-.3);C.stroke();ell(BX-80,y+10,16,10,'rgba(255,120,120,.5)');ell(BX+80,y+10,16,10,'rgba(255,120,120,.5)')}
+      else{ell(BX,y+22,36,26,'#fff5d6');ell(BX,y+12,12,9,'#5b3a1a');C.strokeStyle='#5b3a1a';C.lineWidth=4;C.beginPath();C.moveTo(BX,y+21);C.lineTo(BX,y+32);C.stroke()}
+      if(this.held){let best=-1,bd=1e9;SPOTS.forEach((a,k)=>{if(this.b.some(o=>o.spot===k&&o.st!=='fall'))return;const[sx,sy]=this.spotPos(k),d=Math.hypot(sx-this.held.x,sy-this.held.y);if(d<bd){bd=d;best=k}});
+        SPOTS.forEach((a,k)=>{if(this.b.some(o=>o.spot===k&&o.st!=='fall'))return;const[sx,sy]=this.spotPos(k);C.setLineDash([8,8]);C.strokeStyle=k===best&&bd<90?'#e8452c':'#13707f';C.lineWidth=4;C.beginPath();C.arc(sx,sy,24,0,7);C.stroke();C.setLineDash([])})}}
+    // bowl
+    const bx=930,by=520;
+    for(let i=0;i<4;i++){C.strokeStyle='rgba(150,150,150,.4)';C.lineWidth=5;C.beginPath();const sx=bx-90+i*60;C.moveTo(sx,by-40);C.bezierCurveTo(sx-18,by-80+Math.sin(t*2+i)*8,sx+18,by-110,sx+Math.sin(t+i)*10,by-150);C.stroke()}
+    C.beginPath();C.moveTo(bx-170,by-10);C.lineTo(bx+170,by-10);C.lineTo(bx+130,612);C.lineTo(bx-130,612);C.closePath();C.fillStyle='#dfe7ea';C.fill();C.strokeStyle='#7d8d93';C.lineWidth=4;C.stroke();
+    for(const b of this.b)if(b.st==='water')this.bottle(b);
+    C.beginPath();C.moveTo(bx-162,by+20);C.lineTo(bx+162,by+20);C.lineTo(bx+130,608);C.lineTo(bx-130,608);C.closePath();C.fillStyle='rgba(255,140,90,.45)';C.fill();
+    txt('따뜻한 물 (약 60℃)',bx,660,24,'#8a3d10');
+    for(const b of this.b)if(b.st!=='water'&&b!==this.held)this.bottle(b);
+    if(this.held){const b=this.held;this.bottle(b);C.strokeStyle='#777';C.lineWidth=7;C.beginPath();C.moveTo(b.x-26,b.y+70);C.lineTo(b.x-60,b.y-60);C.moveTo(b.x+26,b.y+70);C.lineTo(b.x+20,b.y-60);C.stroke();rr(b.x-70,b.y-80,100,24,10,'#999');
+      if(b.drip>0)for(let i=0;i<3;i++)ell(b.x-10+i*10,b.y-5-((t*200+i*30)%40),4,6,'rgba(80,160,230,.8)')}
+    // gloves
+    rr(16,150,170,46,14,this.glove?'#13707f':'#fff','#123c45',3);txt(this.glove?'🧤 면장갑 착용':'🧤 장갑 없음',101,174,22,this.glove?'#fff':'#123c45');
+    rr(16,206,170,40,12,'#fff','#123c45',3);txt('붙인 병 '+this.b.filter(b=>b.st==='stuck').length+' / 4',101,226,22);
+    if(mag)otxt(this.held?'뜨거운 공기 입자: 빠르고 넓게!':'병 속 공기가 식으면 부피가 줄어요',640,690,26,'#123c45')},
+  hit(b,x,y){const cx=b.x-Math.sin(b.rot)*55*BS,cy=b.y+Math.cos(b.rot)*55*BS;return Math.hypot(x-cx,y-cy)<46},
+  down(x,y){au();if(this.pumps<this.need){if(Math.hypot(x-148,y-520)<90)this.pump();return}
+    for(const b of this.b){if(!this.hit(b,x,y))continue;
+      if(b.st==='shelf'){if(!this.glove){SFX.fail();pop('면장갑부터 껴요!',x,y-40);tip('② 뜨거운 물을 다루기 전에 [면장갑 끼기]!');return}
+        const slot=[0,1,2,3].find(k=>!this.b.some(o=>o.st==='water'&&o.slot===k));if(slot===undefined)return;b.st='water';b.slot=slot;b.x=850+slot*55;b.y=470;SFX.click();tip('병이 데워지는 중… 온도를 보다가 병을 눌러(끌어) 집게로 꺼내 풍선에 대 보세요!');return}
+      if(b.st==='water'){if(!this.glove){SFX.fail();pop('앗 뜨거워!',x,y-40);return}b.st='held';b.drip=1;this.held=b;this.ox=x-b.x;this.oy=y-b.y;SFX.click();tip('병 속 물을 빼고, 풍선의 점선 자리에 갖다 대요! 빨리 하지 않으면 식어요');return}}},
+  move(x,y){const b=this.held;if(!b)return;b.x=x-this.ox;b.y=y-this.oy;let best=-1,bd=1e9;SPOTS.forEach((a,k)=>{if(this.b.some(o=>o.spot===k&&o.st!=='fall'))return;const[sx,sy]=this.spotPos(k),d=Math.hypot(sx-b.x,sy-b.y);if(d<bd){bd=d;best=k}});b.rot=bd<120?SPOTS[best]-Math.PI/2:0},
+  up(x,y){const b=this.held;if(!b)return;this.held=null;let best=-1,bd=1e9;SPOTS.forEach((a,k)=>{if(this.b.some(o=>o.spot===k&&o.st!=='fall'))return;const[sx,sy]=this.spotPos(k),d=Math.hypot(sx-b.x,sy-b.y);if(d<bd){bd=d;best=k}});
+    if(bd<90&&this.pumps>=this.need){const[sx,sy]=this.spotPos(best);b.x=sx;b.y=sy;b.rot=SPOTS[best]-Math.PI/2;b.spot=best;b.st='att';b.tA=b.T;b.tm=0;SFX.click();tip(b.T>=38?'꾹 대고 기다려요… 병 속 공기가 식고 있어요':'음… 병이 별로 따뜻하지 않은데?')}
+    else if(Math.abs(b.x-930)<170&&b.y>380){b.st='water';b.rot=0;b.x=850+b.slot*55;b.y=470}
+    else{b.st='shelf';b.rot=0;b.x=1095+b.i*52;b.y=208}}};
+/* ---------- STAGE 2 : 바둑알 날리기 ---------- */
+const X0=110,X1=520,XM=300,TY=566,SR=27;
+const S2={name:'바둑알 날리기',
+  init(){this.shot=0;this.max=5;this.score=0;this.ph='ready';this.pw=0;this.pt=0;this.comp=0;this.st={x:495,y:0,vx:0,vy:0};this.newBasket();this.gas=new Gas(24);this.log=[];
+    tip('[꾹 누르기]를 누르고 있다가 알맞은 힘에서 떼요! 바둑알을 바구니에 넣어요 (스페이스 키도 돼요)')},
+  ctrls:[['✋ 꾹 누르기 (누르고 있다 떼기)',null,'hot','press']],
+  newBasket(){this.bk=Math.round(rnd(640,1180))},
+  r(x){const c=this.comp;if(x<XM)return SR*(1-c*.75*(1-(x-X0)/(XM-X0)));return SR*(1+c*.55*(x-XM)/(X1-XM))},
+  topY(x){return TY-2*this.r(x)},
+  start(){if(this.ph!=='ready'||this.shot>=this.max)return;au();this.ph='charge';this.pt=0},
+  release(){if(this.ph!=='charge')return;this.ph='press';this.pc=0;SFX.whoosh()},
+  update(dt){
+    if(this.ph==='charge'){this.pt+=dt;this.pw=(1-Math.cos(this.pt*3.2))/2*100}
+    if(this.ph==='press'){this.comp=Math.min(1,this.comp+dt*7);if(this.comp>=1){const sp=250+this.pw*6.4,a=(58+rnd(-3,3))*Math.PI/180;this.st.x=495;this.st.y=this.topY(495)-8;this.st.vx=sp*Math.cos(a);this.st.vy=-sp*Math.sin(a);this.ph='fly'}}
+    if(this.ph==='fly'||this.ph==='land'){this.comp=Math.max(0,this.comp-dt*3)}
+    if(this.ph==='fly'){const s=this.st;s.vy+=980*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+      if(s.y>=TY-8&&s.vy>0){s.y=TY-8;SFX.land();this.ph='land';this.lt=0;this.judge()}}
+    if(this.ph==='land'){this.lt+=dt;if(this.lt>1.6){this.shot++;if(this.shot>=this.max){this.ph='end';const n=this.score>=9?3:this.score>=5?2:1;setTimeout(()=>finish(2,n,'바둑알 날리기 '+this.score+'점!','막대풍선 한쪽을 세게 누르면 그 안의 공기가 반대쪽으로 밀려가 바둑알을 밀어 올려요. 공기는 공간을 차지하고, 눌린 공기는 다른 물체를 밀어낼 수 있어요.'),500)}else{this.ph='ready';this.newBasket();this.pw=0;tip('남은 기회 '+(this.max-this.shot)+'번! 바구니 위치가 바뀌었어요')}}}
+    if(this.ph==='ready'){this.st.x=495;this.st.y=this.topY(495)-8}
+    this.gas.step(dt,.6+this.comp,'r')},
+  judge(){const d=Math.abs(this.st.x-this.bk),cm=Math.round((this.st.x-495)/8);let p=0,m;
+    if(this.st.x>1275){m='너무 멀리 날아갔어요!'}else if(d<40){p=3;m='골인! +3점';SFX.ding()}else if(d<100){p=1;m='아깝다! +1점'}else m=cm+'cm 날아갔어요';
+    this.score+=p;this.log.push(p);pop(m,cl(this.st.x,150,1130),TY-120,p?'#e8452c':'#1e5f94')},
+  draw(){
+    C.fillStyle='#fff4d6';C.fillRect(0,0,W,H);C.fillStyle='#b97a45';C.fillRect(0,TY,W,H-TY);C.fillStyle='#9c6234';C.fillRect(0,TY,W,8);
+    for(let i=0;i<=95;i++){const x=495+i*8;if(x>W)break;C.fillStyle='#fff';C.fillRect(x,TY+8,2,i%10===0?22:i%5===0?14:8);if(i%10===0&&i)txt(i+'',x,TY+46,18,'#fff')}
+    txt('(cm)',1240,TY+70,16,'#fff');
+    const bk=this.bk;C.fillStyle='#c0392b';C.beginPath();C.moveTo(bk-46,TY-50);C.lineTo(bk+46,TY-50);C.lineTo(bk+36,TY);C.lineTo(bk-36,TY);C.closePath();C.fill();C.strokeStyle='#7d1f14';C.lineWidth=3;for(let i=-2;i<=2;i++){C.beginPath();C.moveTo(bk+i*18,TY-50);C.lineTo(bk+i*14,TY);C.stroke()}rr(bk-50,TY-56,100,10,5,'#7d1f14');
+    // stick balloon
+    const top=[],bot=[];for(let x=X0;x<=X1;x+=6){top.push([x,this.topY(x)]);bot.push([x,TY])}
+    C.beginPath();C.moveTo(X0,TY-this.r(X0));top.forEach(([x,y])=>C.lineTo(x,y));C.arc(X1,TY-this.r(X1),this.r(X1),-Math.PI/2,Math.PI/2);for(let i=bot.length-1;i>=0;i--)C.lineTo(bot[i][0],bot[i][1]);C.arc(X0,TY-this.r(X0),this.r(X0),Math.PI/2,Math.PI*1.5);C.closePath();
+    const g=C.createLinearGradient(0,TY-80,0,TY);g.addColorStop(0,'#9fdcff');g.addColorStop(.5,'#3d9be0');g.addColorStop(1,'#1e5f94');C.fillStyle=g;C.fill();
+    C.fillStyle='rgba(255,255,255,.5)';C.fillRect(X0+30,this.topY(X0+200)+8,300,5);txt('응원용 막대풍선',315,TY+30,20,'#fff');
+    if(mag){C.save();C.clip();const L=X1-X0;this.gas.draw((x,y)=>{const u=(x+1)/2,u2=.45*this.comp+u*(1-.45*this.comp),px=X0+u2*L;return[px,TY-this.r(px)+y*this.r(px)*.8]},'#fff',5);C.restore()}
+    // hand
+    const hx=170,hy=this.topY(hx)-10-(this.ph==='charge'?6+Math.sin(t*30)*2:0);rr(hx-36,hy-70,72,70,24,'#ffcc9e','#b56b3a',3);for(let i=0;i<4;i++)rr(hx-34+i*17,hy-12,15,20,7,'#ffcc9e','#b56b3a',2);
+    // stone
+    ell(this.st.x,this.st.y,15,9,'#1b1b1b');ell(this.st.x-4,this.st.y-3,5,2.5,'rgba(255,255,255,.4)');
+    // gauge
+    rr(40,150,360,54,16,'#fff','#123c45',4);const gw=336*this.pw/100;rr(52,162,gw,30,10,this.pw>80?'#e8452c':this.pw>45?'#f5a300':'#6cc93a');txt('누르는 힘',220,222,20);
+    rr(900,150,350,96,16,'#fff','#123c45',4);txt('점수 '+this.score,1000,182,34,'#e8452c');txt('기회 '+(this.max-Math.min(this.shot,this.max))+' / '+this.max,1160,182,26);txt('바구니까지 약 '+Math.round((bk-495)/8)+'cm',1075,224,22,'#13707f');
+    rr(440,160,420,36,12,'rgba(255,255,255,.8)');txt('⚠ 바둑알은 사람을 향하지 않게 날려요',650,178,20,'#a02a17');
+    if(mag)otxt(this.comp>.3?'눌린 공기가 반대쪽으로 몰려 바둑알을 밀어요!':'막대풍선 속에 공기가 가득 차 있어요',640,290,28,'#123c45')},
+  down(){this.start()},up(){this.release()},key(k,d){if(k===' '){d?this.start():this.release()}}};
+/* ---------- STAGE 3 : 공기 무게 맞히기 ---------- */
+const S3={name:'공기 무게 맞히기',
+  init(){this.round=1;this.total=0;this.res=[];this.newRound()},
+  newRound(){this.m0=2.0;this.mass=2.0;this.pumps=0;this.meas=3;this.target=+(2+Math.round(rnd(5,11))/10).toFixed(1);this.on=false;this.reading=0;this.rt=0;this.ph='play';this.pa=0;this.popped=false;this.gas=new Gas(4);
+    tip(this.round+'라운드: 목표 무게 '+this.target.toFixed(2)+'g! 공기를 넣고 저울로 재 보세요 (빼기는 안 돼요)')},
+  ctrls:[['💨 공기 넣기',s=>s.pump()],['⚖️ 저울에 올리기',s=>s.measure(),'soft','meas'],['📮 제출하기',s=>s.submit(),'hot']],
+  pump(){if(this.ph!=='play')return;au();this.on=false;this.pumps++;this.pa=1;this.mass+=rnd(.05,.1);SFX.puff();this.gas.p.push(...new Gas(2).p);
+    if(this.pumps>20&&Math.random()<(this.pumps-20)*.25){this.ph='pop';this.popped=true;SFX.pop();pop('펑!! 풍선이 터졌어요',640,250);tip('너무 많이 넣었어요… 이번 라운드는 0점');this.res.push(0);setTimeout(()=>this.next(),2200)}
+    else if(this.pumps>17)tip('풍선이 너무 팽팽해요! 조심!')},
+  measure(){if(this.ph!=='play')return;if(this.meas<=0){SFX.fail();pop('측정 기회를 다 썼어요',640,200,'#1e5f94');return}if(this.pumps===0&&this.on)return;this.meas--;this.on=true;this.rt=0;SFX.click();tip('저울 눈금을 읽어 보세요. 남은 측정 '+this.meas+'번')},
+  submit(){if(this.ph!=='play')return;this.ph='sub';this.on=true;this.rt=0;SFX.click();setTimeout(()=>{const d=Math.abs(this.mass-this.target),n=d<=.05?3:d<=.15?2:d<=.3?1:0;this.res.push(n);
+    pop(n?'★'.repeat(n):'아쉬워요',640,200,n?'#f5a300':'#1e5f94');(n?SFX.ding:SFX.fail)();tip('목표 '+this.target.toFixed(2)+'g · 우리 풍선 '+this.mass.toFixed(2)+'g · 차이 '+d.toFixed(2)+'g');setTimeout(()=>this.next(),2600)},1300)},
+  next(){if(this.round>=3){const s=this.res.reduce((a,b)=>a+b,0),n=s>=7?3:s>=4?2:1;finish(3,n,'공기 무게 맞히기 완료!','공기를 넣을수록 풍선의 무게가 늘어났어요. 눈에 보이지 않지만 공기(기체)도 무게가 있어요!');this.ph='end'}else{this.round++;this.newRound()}},
+  update(dt){this.pa=Math.max(0,this.pa-dt*3);this.rt+=dt;const rr0=this.R();this.gas.step(dt,.5,'c');
+    if(this.on){const jitter=this.rt<1?(1-this.rt)*rnd(-.3,.3):0;this.reading=this.mass+jitter}},
+  R(){return this.popped?0:24+this.pumps*5.6},
+  draw(){
+    C.fillStyle='#eaf5ec';C.fillRect(0,0,W,H);C.fillStyle='#d9a066';C.fillRect(0,610,W,110);
+    // pump
+    const pa=this.pa;rr(140,470,56,140,12,'#4aa8e8','#1e5f94',4);rr(164,420+pa*40,8,60,3,'#555');rr(130,410+pa*40,76,16,8,'#123c45');txt('공기 넣는 장치',168,650,20,'#5b3a1a');
+    // scale
+    const sx=700,sy=560;rr(sx-170,sy-10,340,60,14,'#cfd8dc','#546e7a',4);rr(sx-130,sy-26,260,18,8,'#90a4ae','#546e7a',3);rr(sx-100,sy+2,200,40,8,'#1d2b1f');
+    const shown=this.on?this.reading:0;C.font='700 30px "Courier New", monospace';C.fillStyle='#7dff8a';C.textAlign='right';C.textBaseline='middle';C.fillText(shown.toFixed(2),sx+70,sy+22);txt('g',sx+86,sy+22,22,'#7dff8a');txt('전자저울',sx,sy+70,20,'#5b3a1a');
+    // balloon
+    const R=this.R(),bx=this.on?sx:420,by=this.on?sy-30-R*1.05:470-R*1.05;
+    if(!this.popped){if(!this.on){C.strokeStyle='#123c45';C.lineWidth=6;C.beginPath();C.moveTo(196,560);C.quadraticCurveTo(300,600,bx,by+R*1.05+10);C.stroke()}
+      balloon(bx,by,R,R*1.05,this.pumps>17?PAL.red:PAL.blue,this.pumps===0?.6:0);
+      if(mag&&R>30){C.save();C.beginPath();C.ellipse(bx,by,R*.92,R*.98,0,0,7);C.clip();this.gas.draw((x,y)=>[bx+x*R*.9,by+y*R],'#123c45',5);C.restore()}}
+    else{for(let i=0;i<8;i++){const a=i*.8;C.fillStyle='#e8452c';C.save();C.translate(420+Math.cos(a)*60,400+Math.sin(a)*40);C.rotate(a);C.fillRect(-12,-4,24,8);C.restore()}}
+    // target card
+    rr(940,160,300,190,20,'#fff','#123c45',5);txt('목표 무게',1090,200,26,'#13707f');txt(this.target.toFixed(2)+' g',1090,260,64,'#e8452c');txt(this.round+' / 3 라운드',1090,320,22);
+    rr(940,370,300,120,20,'#fff','#123c45',4);txt('측정 기회 '+'⚖️'.repeat(this.meas)+(this.meas?'':' 없음'),1090,405,22);txt('펌프질 '+this.pumps+'번',1090,450,24,'#123c45');
+    rr(30,150,420,90,16,'rgba(255,255,255,.85)');txt('빈 풍선 무게 2.00g',240,180,24,'#123c45');txt('공기를 넣으면 무게가 어떻게 될까?',240,215,20,'#13707f');
+    if(mag)otxt('공기 입자가 많아질수록 무게가 늘어요',640,300,28,'#123c45')},
+  down(x,y){if(Math.hypot(x-168,y-520)<90)this.pump()}};
+/* ---------- engine ---------- */
+const STAGES=[S0,S1,S2,S3];let cur=0,S=S0;
+function tabs(){document.getElementById('tabs').innerHTML=STAGES.map((s,i)=>'<button role="tab" aria-selected="'+(i===cur)+'" data-i="'+i+'">'+(i+1)+'. '+s.name+'<span class="st">'+'★'.repeat(stars[i])+'</span></button>').join('')+'<button data-r="1">🏆 결과</button>';
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{SFX.click();b.dataset.r?result():go(+b.dataset.i)})}
+function go(i){cur=i;S=STAGES[i];hideModal();pops=[];S.init();tabs();
+  ctrlEl.innerHTML=S.ctrls.map((c,k)=>'<button data-k="'+k+'" class="'+(c[2]||'')+'" id="c_'+(c[3]||k)+'">'+c[0]+'</button>').join('');
+  ctrlEl.querySelectorAll('button').forEach(b=>{const c=S.ctrls[+b.dataset.k];if(c[1])b.onclick=()=>{au();c[1](S);if(c[3]==='glove')b.setAttribute('aria-pressed',S.glove)};
+    if(c[3]==='press'){const on=e=>{e.preventDefault();S.start()},off=e=>{e.preventDefault();S.release()};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat)S.start()});b.addEventListener('keyup',e=>{if(e.key==='Enter')S.release()})}})}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);S.down&&S.down(x,y)});
+cv.addEventListener('pointermove',e=>{const[x,y]=pos(e);S.move&&S.move(x,y)});
+cv.addEventListener('pointerup',e=>{const[x,y]=pos(e);S.up&&S.up(x,y)});
+addEventListener('keydown',e=>{if(e.key===' '&&S.key&&!e.repeat){e.preventDefault();S.key(' ',true)}});
+addEventListener('keyup',e=>{if(e.key===' '&&S.key){e.preventDefault();S.key(' ',false)}});
+document.getElementById('mag').onclick=e=>{mag=!mag;e.currentTarget.setAttribute('aria-pressed',mag);SFX.click()};
+document.getElementById('snd').onclick=e=>{snd=!snd;e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.textContent=snd?'🔊 소리':'🔇 소리'};
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;t+=dt;try{S.update(dt);C.clearRect(0,0,W,H);S.draw();drawPops(dt)}catch(err){console.error(err)}requestAnimationFrame(loop)}
+go(0);requestAnimationFrame(loop);
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>{});
+}
+</script>
+</body>
+</html>
